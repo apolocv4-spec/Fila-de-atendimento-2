@@ -749,6 +749,82 @@ footer{
 
 .chat-head-right{display:flex;align-items:center;gap:12px;flex-shrink:0;}
 
+.chat-unread-badge{
+  background:var(--red);color:#fff;font-size:10px;font-weight:800;
+  min-width:18px;height:18px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 5px;font-family:'Courier New',monospace;
+  animation:pulse 1.4s infinite;flex-shrink:0;
+}
+
+.chat-notif-btn{
+  width:30px;height:30px;flex-shrink:0;
+  background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.3);
+  border-radius:var(--rsm);color:#818cf8;font-size:13px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .16s;
+}
+.chat-notif-btn:hover{background:rgba(129,140,248,.2);}
+.chat-notif-btn.granted{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4);color:var(--green);}
+.chat-notif-btn.denied{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.35);color:var(--red);}
+
+/* ── ALERTA CHAMATIVO (toast + flash de ecrã) ── */
+.flash-overlay{
+  position:fixed;inset:0;z-index:999;pointer-events:none;
+  background:rgba(129,140,248,.18);opacity:0;
+}
+.flash-overlay.active{animation:flashPulse .5s ease-in-out 3;}
+@keyframes flashPulse{0%,100%{opacity:0;}50%{opacity:1;}}
+
+.alerta-toast{
+  position:fixed;top:18px;left:50%;
+  transform:translateX(-50%) translateY(-40px) scale(.96);
+  z-index:1000;max-width:440px;width:calc(100% - 32px);
+  background:linear-gradient(135deg,rgba(129,140,248,.98),rgba(99,102,241,.97));
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:14px;padding:14px 14px 14px 16px;
+  display:flex;align-items:flex-start;gap:12px;
+  box-shadow:0 18px 46px rgba(0,0,0,.55),0 0 0 4px rgba(129,140,248,.22);
+  opacity:0;pointer-events:none;
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease;
+  cursor:pointer;
+}
+.alerta-toast.show{
+  opacity:1;transform:translateX(-50%) translateY(0) scale(1);
+  pointer-events:auto;
+  animation:toastGlow 1s ease-in-out 3;
+}
+@keyframes toastGlow{
+  0%,100%{box-shadow:0 18px 46px rgba(0,0,0,.55),0 0 0 4px rgba(129,140,248,.22);}
+  50%{box-shadow:0 18px 46px rgba(0,0,0,.55),0 0 0 10px rgba(129,140,248,.45);}
+}
+.alerta-toast-icon{
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  background:rgba(255,255,255,.22);
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;color:#fff;
+  animation:bellShake 1s ease-in-out infinite;
+}
+@keyframes bellShake{
+  0%,100%{transform:rotate(0);}
+  10%{transform:rotate(-16deg);}20%{transform:rotate(14deg);}
+  30%{transform:rotate(-10deg);}40%{transform:rotate(8deg);}
+  50%{transform:rotate(-4deg);}60%,100%{transform:rotate(0);}
+}
+.alerta-toast-body{flex:1;min-width:0;}
+.alerta-toast-title{font-size:11px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.08em;font-family:'Courier New',monospace;opacity:.9;}
+.alerta-toast-text{font-size:14px;font-weight:600;color:#fff;margin-top:3px;line-height:1.4;word-break:break-word;}
+.alerta-toast-close{
+  background:rgba(255,255,255,.18);border:none;border-radius:7px;
+  width:24px;height:24px;flex-shrink:0;color:#fff;font-size:12px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.alerta-toast-close:hover{background:rgba(255,255,255,.3);}
+
+@media(max-width:520px){
+  .alerta-toast{top:10px;max-width:calc(100% - 20px);}
+}
+
 .chat-name-sel{
   background:rgba(129,140,248,.08);
   border:1px solid rgba(129,140,248,.25);
@@ -847,6 +923,27 @@ footer{
       </button>
       <button class="btn btn-encerrar" onclick="confirmarEncerrar()">
         <i class="fa-solid fa-lock"></i> Encerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ZERAR CONTAGEM DIÁRIA -->
+<div class="modal-overlay" id="modalZerar">
+  <div class="modal-box" style="border-color:rgba(240,192,64,.35);">
+    <div class="modal-icon" style="color:var(--gold)"><i class="fa-solid fa-rotate-left"></i></div>
+    <div class="modal-title">Zerar Contagem do Dia?</div>
+    <div class="modal-text">
+      Isto vai repor para 0 os contadores de <strong>Cadastro</strong> e <strong>Declaração</strong> emitidos hoje.<br>
+      Esta acção não pode ser desfeita.<br><br>
+      <strong>Confirma?</strong>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModalZerar()">
+        <i class="fa-solid fa-xmark"></i> Cancelar
+      </button>
+      <button class="btn btn-gold" onclick="confirmarZerarContagem()">
+        <i class="fa-solid fa-rotate-left"></i> Zerar
       </button>
     </div>
   </div>
@@ -1102,9 +1199,13 @@ footer{
           <div class="c-title">Chat Interno</div>
           <div class="c-sub">Troca de mensagens em tempo real</div>
         </div>
+        <span id="chat-unread" class="chat-unread-badge" style="display:none;">0</span>
       </div>
       <div class="chat-head-right">
-        <select class="chat-name-sel" id="chat-who" onclick="event.stopPropagation()">
+        <button type="button" id="btnAtivarNotif" class="chat-notif-btn" onclick="event.stopPropagation();ativarNotificacoesChat();" title="Ativar som e notificações de novas mensagens">
+          <i class="fa-solid fa-bell" id="iconNotifBell"></i>
+        </button>
+        <select class="chat-name-sel" id="chat-who" onclick="event.stopPropagation()" onchange="clearChatUnread()">
           <option value="Operador">Operador</option>
           <option value="Colega">Colega</option>
           <option value="Supervisor">Supervisor</option>
@@ -1223,6 +1324,31 @@ footer{
       <i class="fa-solid fa-chevron-down chevron"></i>
     </div>
     <div class="card-body">
+      <!-- CONTAGEM DIÁRIA CADASTRO / DECLARAÇÃO -->
+      <div style="border:1px solid var(--b0);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:9px;background:rgba(255,255,255,.02);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div class="notes-label" style="letter-spacing:.14em;"><i class="fa-solid fa-chart-simple"></i> Contagem Diária — Cadastro / Declaração</div>
+          <div style="font-size:10px;color:var(--t2);font-family:'Courier New',monospace;" id="dia-reset-info">Contagem desde o início</div>
+        </div>
+        <div class="counters">
+          <div class="counter-pill" style="border-color:rgba(167,139,250,.3);">
+            <div class="counter-val" id="cnt-dia-cad" style="color:var(--purple)">0</div>
+            <div class="counter-lbl">Cadastro</div>
+          </div>
+          <div class="counter-pill" style="border-color:rgba(56,189,248,.3);">
+            <div class="counter-val" id="cnt-dia-dec" style="color:var(--sky)">0</div>
+            <div class="counter-lbl">Declaração</div>
+          </div>
+          <div class="counter-pill" style="border-color:rgba(0,212,255,.35);background:rgba(0,212,255,.05);">
+            <div class="counter-val" id="cnt-dia-total" style="color:var(--cyan)">0</div>
+            <div class="counter-lbl">Total do Dia</div>
+          </div>
+        </div>
+        <button class="btn btn-outline" id="btnZerarContagem" onclick="openModalZerar()" style="border-color:rgba(248,113,113,.3);color:var(--red);">
+          <i class="fa-solid fa-rotate-left"></i> Zerar Contagem do Dia
+        </button>
+      </div>
+
       <div class="section-tabs">
         <button class="stab active-all" id="etab-all" onclick="setEmisFilter('all')">
           <i class="fa-solid fa-list"></i> Todos
@@ -1252,6 +1378,19 @@ footer{
 <footer>
   Painel de Gestão Operacional · Uso Interno Restrito
 </footer>
+
+<!-- ALERTA CHAMATIVO DE NOVA MENSAGEM -->
+<div class="flash-overlay" id="flashOverlay"></div>
+<div class="alerta-toast" id="alertaToast" onclick="onClickAlertaToast()">
+  <div class="alerta-toast-icon"><i class="fa-solid fa-bell"></i></div>
+  <div class="alerta-toast-body">
+    <div class="alerta-toast-title" id="alertaToastWho">Nova mensagem</div>
+    <div class="alerta-toast-text" id="alertaToastText"></div>
+  </div>
+  <button class="alerta-toast-close" onclick="event.stopPropagation();fecharAlertaToast();" title="Fechar">
+    <i class="fa-solid fa-xmark"></i>
+  </button>
+</div>
 
 <script>
 window.toggle = id => document.getElementById(id).classList.toggle('collapsed');
@@ -1285,11 +1424,17 @@ window.closeModal = () => document.getElementById('modal').classList.remove('ope
 document.getElementById('modal').addEventListener('click', e => {
   if(e.target === document.getElementById('modal')) closeModal();
 });
+
+window.openModalZerar = () => document.getElementById('modalZerar').classList.add('open');
+window.closeModalZerar = () => document.getElementById('modalZerar').classList.remove('open');
+document.getElementById('modalZerar').addEventListener('click', e => {
+  if(e.target === document.getElementById('modalZerar')) closeModalZerar();
+});
 </script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getDatabase, ref, push, onValue, remove, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { getDatabase, ref, push, onValue, remove, set, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
 const db = getDatabase(initializeApp({
   databaseURL: "https://fila-de-atendimento-a3637-default-rtdb.firebaseio.com"
@@ -1787,7 +1932,35 @@ window.chamar = () => {
     });
     if(filtrado.length) alvo = filtrado[0];
   }
+  if(alvo.servico === 'emissao-cadastro'){
+    runTransaction(ref(db,"contadorDiario/cadastro"), cur => (cur||0)+1);
+  } else if(alvo.servico === 'emissao-declaracao'){
+    runTransaction(ref(db,"contadorDiario/declaracao"), cur => (cur||0)+1);
+  }
   remove(ref(db,"fila/"+alvo.id));
+};
+
+/* ── CONTAGEM DIÁRIA — CADASTRO / DECLARAÇÃO ── */
+function fmtDiaHora(ts){
+  const d = new Date(ts);
+  const pad = n => n.toString().padStart(2,'0');
+  return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+
+onValue(ref(db,"contadorDiario"), snap => {
+  const d = snap.val() || {};
+  const cad = d.cadastro || 0;
+  const dec = d.declaracao || 0;
+  document.getElementById("cnt-dia-cad").textContent = cad;
+  document.getElementById("cnt-dia-dec").textContent = dec;
+  document.getElementById("cnt-dia-total").textContent = cad + dec;
+  const info = document.getElementById("dia-reset-info");
+  if(info) info.textContent = d.resetTs ? ("Desde " + fmtDiaHora(d.resetTs)) : "Contagem desde o início";
+});
+
+window.confirmarZerarContagem = () => {
+  set(ref(db,"contadorDiario"), { cadastro:0, declaracao:0, resetTs:Date.now() });
+  closeModalZerar();
 };
 
 /* ── CONTROLO DA FILA ── */
@@ -1892,6 +2065,10 @@ window.fsDown=()=>{const c=selSz();applyFs([...sizes].reverse().find(s=>s<c)||si
 
 /* ── CHAT ── */
 const chatRef = ref(db, "chat");
+let chatUnread = 0;
+let lastChatIds = null; // null = ainda não carregou o histórico inicial
+const tituloOriginal = document.title;
+let flashInterval = null;
 
 function timeStr(ts){
   const d = new Date(ts);
@@ -1903,19 +2080,179 @@ function scrollChat(){
   if(box) box.scrollTop = box.scrollHeight;
 }
 
+/* — Som de alerta (Web Audio, sem ficheiros externos) — */
+let audioCtx = null;
+function unlockAudio(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+// qualquer interação do operador nesta página "destranca" o som para o resto da sessão
+['click','pointerdown','touchstart','keydown','mousedown'].forEach(ev => {
+  document.addEventListener(ev, unlockAudio, { passive:true });
+});
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') unlockAudio(); });
+// tenta destrancar já ao carregar (funciona em alguns navegadores/definições; nos restantes fica pronto ao primeiro clique)
+unlockAudio();
+
+function playBeep(vezes){
+  vezes = vezes || 1;
+  unlockAudio(); // garante que o contexto está "resumed" mesmo que tenha sido suspenso pelo navegador
+  if(!audioCtx || audioCtx.state !== 'running') return;
+  try{
+    for(let v=0; v<vezes; v++){
+      const t0 = audioCtx.currentTime + v*0.55;
+      [[880,t0],[660,t0+0.14]].forEach(([freq,t])=>{
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.type='sine'; o.frequency.value=freq;
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(0.22,t+0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t+0.18);
+      });
+    }
+  }catch(e){}
+}
+
+/* — Notificações do sistema (desktop) — */
+function atualizarIconeNotif(){
+  const btn = document.getElementById('btnAtivarNotif');
+  if(!btn || !('Notification' in window)) return;
+  btn.classList.remove('granted','denied');
+  if(Notification.permission === 'granted') btn.classList.add('granted');
+  else if(Notification.permission === 'denied') btn.classList.add('denied');
+}
+
+window.ativarNotificacoesChat = () => {
+  unlockAudio();
+  playBeep();
+  if('Notification' in window){
+    if(Notification.permission === 'default'){
+      Notification.requestPermission().then(atualizarIconeNotif);
+    } else {
+      atualizarIconeNotif();
+    }
+  }
+};
+
+if('Notification' in window && Notification.permission === 'default'){
+  Notification.requestPermission().then(atualizarIconeNotif);
+}
+atualizarIconeNotif();
+
+function showDesktopNotif(who, text){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  try{
+    const n = new Notification('💬 Nova mensagem — ' + who, {
+      body: text.length > 120 ? text.slice(0,120) + '…' : text,
+      tag: 'chat-operador'
+    });
+    n.onclick = () => { window.focus(); n.close(); };
+    setTimeout(() => n.close(), 8000);
+  }catch(e){}
+}
+
+/* — Piscar título da aba — */
+function flashTitle(){
+  if(flashInterval) return;
+  let on = false;
+  flashInterval = setInterval(() => {
+    document.title = on ? tituloOriginal : '🔔 Nova mensagem';
+    on = !on;
+  }, 1000);
+}
+function pararFlashTitle(){
+  if(flashInterval){ clearInterval(flashInterval); flashInterval = null; document.title = tituloOriginal; }
+}
+window.addEventListener('focus', pararFlashTitle);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') pararFlashTitle(); });
+
+/* — Crachá de não lidas — */
+function updateChatBadge(){
+  const b = document.getElementById('chat-unread');
+  if(!b) return;
+  if(chatUnread > 0){ b.textContent = chatUnread > 9 ? '9+' : chatUnread; b.style.display = 'flex'; }
+  else { b.style.display = 'none'; }
+}
+window.clearChatUnread = () => {
+  chatUnread = 0;
+  updateChatBadge();
+  pararFlashTitle();
+};
+document.querySelector('#c-chat .card-head')?.addEventListener('click', clearChatUnread);
+document.getElementById('chat-input')?.addEventListener('focus', clearChatUnread);
+
+/* — Alerta visual grande (toast + flash de ecrã) — funciona sempre, mesmo sem som — */
+let alertaToastTimer = null;
+function mostrarAlertaChamativo(who, text){
+  const toast = document.getElementById('alertaToast');
+  const flash = document.getElementById('flashOverlay');
+  if(!toast) return;
+  document.getElementById('alertaToastWho').textContent = '💬 ' + who + ' escreveu';
+  document.getElementById('alertaToastText').textContent = text.length > 140 ? text.slice(0,140) + '…' : text;
+  toast.classList.remove('show'); void toast.offsetWidth;
+  toast.classList.add('show');
+  if(flash){ flash.classList.remove('active'); void flash.offsetWidth; flash.classList.add('active'); }
+  clearTimeout(alertaToastTimer);
+  alertaToastTimer = setTimeout(fecharAlertaToast, 6500);
+}
+window.fecharAlertaToast = () => {
+  document.getElementById('alertaToast')?.classList.remove('show');
+  clearTimeout(alertaToastTimer);
+};
+window.onClickAlertaToast = () => {
+  fecharAlertaToast();
+  const card = document.getElementById('c-chat');
+  if(card){
+    card.classList.remove('collapsed');
+    card.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+  clearChatUnread();
+  document.getElementById('chat-input')?.focus();
+};
+
+function notificarNovaMensagem(m){
+  playBeep(2);
+  showDesktopNotif(m.who, m.text);
+  const chatCard = document.getElementById('c-chat');
+  const visivel = chatCard && !chatCard.classList.contains('collapsed') && document.visibilityState === 'visible' && document.hasFocus();
+  if(!visivel){
+    chatUnread++;
+    updateChatBadge();
+    flashTitle();
+    mostrarAlertaChamativo(m.who, m.text);
+  }
+}
+
 onValue(chatRef, snap => {
   const data = snap.val();
   const box  = document.getElementById('chat-messages');
   const empty = document.getElementById('chat-empty');
+  const myName = document.getElementById('chat-who')?.value || 'Operador';
+
   if(!data){
     box.innerHTML = '';
     box.appendChild(empty);
+    lastChatIds = new Set();
     return;
   }
-  const msgs = Object.values(data).sort((a,b)=>a.ts-b.ts);
+
+  const entries = Object.entries(data).map(([id,v]) => ({id,...v})).sort((a,b) => a.ts-b.ts);
+
+  if(lastChatIds === null){
+    // primeiro carregamento: memoriza o histórico existente sem notificar
+    lastChatIds = new Set(entries.map(m => m.id));
+  } else {
+    entries.filter(m => !lastChatIds.has(m.id)).forEach(m => {
+      lastChatIds.add(m.id);
+      if(m.who !== myName) notificarNovaMensagem(m);
+    });
+  }
+
   box.innerHTML = '';
-  const myName = document.getElementById('chat-who')?.value || 'Operador';
-  msgs.forEach(m => {
+  entries.forEach(m => {
     const isSent = m.who === myName;
     const row = document.createElement('div');
     row.className = 'msg-row ' + (isSent ? 'sent' : 'recv');
@@ -1933,6 +2270,7 @@ window.sendMsg = () => {
   const who   = document.getElementById('chat-who')?.value || 'Operador';
   const text  = input.value.trim();
   if(!text) return;
+  unlockAudio();
   push(chatRef, { who, text, ts: Date.now() });
   input.value = '';
   input.style.height = '';
