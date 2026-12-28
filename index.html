@@ -2,7 +2,7 @@
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Fila de Atendimento</title>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <style>
@@ -519,6 +519,66 @@ input#tipo-visto::placeholder{color:#a0b4d0;}
 /* ── MAIÚSCULAS AUTOMÁTICAS ── */
 input[type=text]{text-transform:uppercase;}
 input[type=text]::placeholder{text-transform:none;}
+.service-btn.active-emis-pass{background:rgba(8,145,178,.08);border-color:#0891b2;color:#155e75;}
+</style>
+<script>
+function fmtData(el, e){
+  const d = el.value.replace(/\D/g,'').slice(0,8);
+  let v = d.slice(0,2);
+  if(d.length > 2) v += '-' + d.slice(2,4);
+  if(d.length > 4) v += '-' + d.slice(4);
+  const apagar = e && e.inputType && e.inputType.startsWith('delete');
+  if(!apagar && (d.length === 2 || d.length === 4)) v += '-';
+  el.value = v;
+}
+function fmtIso(el, e){
+  const d = el.value.replace(/\D/g,'').slice(0,8);
+  let v = d.slice(0,4);
+  if(d.length > 4) v += '-' + d.slice(4,6);
+  if(d.length > 6) v += '-' + d.slice(6);
+  if(!(e && e.inputType && e.inputType.startsWith('delete')) && (d.length === 4 || d.length === 6)) v += '-';
+  el.value = v;
+}
+const isoValida = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && dataValida(v.split('-').reverse().join('-'));
+function dataValida(v){
+  const m = v.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if(!m) return false;
+  const dt = new Date(+m[3], m[2]-1, +m[1]);
+  return +m[3] >= 1900 && dt.getDate() === +m[1] && dt.getMonth() === m[2]-1 && dt <= new Date();
+}
+</script>
+<style>
+/* ===== ADAPTAÇÃO AOS ECRÃS ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{min-height:100vh;min-height:100dvh;justify-content:flex-start;overflow-x:hidden;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+.card{margin:auto 0;max-width:480px;}
+input,select,textarea{max-width:100%;min-width:0;font-size:16px !important;}
+/* telemóvel pequeno */
+@media (max-width:360px){.card{padding:18px 12px;}}
+/* tablet ou telemóvel na horizontal */
+@media (min-width:600px){
+  .card{max-width:100%;padding:32px;}
+  .service-grid{grid-template-columns:repeat(3,1fr) !important;}
+  .priority-grid{grid-template-columns:repeat(4,1fr);}
+}
+/* computador */
+@media (min-width:1024px){
+  body{padding:24px;}
+  .card{max-width:1400px;min-height:calc(100vh - 48px);padding:36px 5vw;display:flex;flex-direction:column;justify-content:center;}
+  .service-grid{grid-template-columns:repeat(4,1fr) !important;gap:14px;}
+  .priority-grid{gap:14px;}
+  .service-btn{font-size:15px;padding:20px 12px;}
+  .service-btn i{font-size:24px;}
+  .priority-btn{font-size:14px;padding:14px;justify-content:center;}
+  .section-label{font-size:12px;}
+}
+/* ecrã baixo (telemóvel deitado) */
+@media (orientation:landscape) and (max-height:600px){
+  .card{padding:16px 20px;min-height:0;}
+  .inst-header{flex-direction:row;justify-content:center;}
+  .service-btn{padding:8px;}
+}
 </style>
 </head>
 <body>
@@ -578,6 +638,14 @@ input[type=text]::placeholder{text-transform:none;}
         <i class="fa-solid fa-stamp" style="color:#059669;"></i>
         Emissão de Visto
       </button>
+      <button type="button" class="service-btn" id="btn-bio" onclick="setServico('recolha-biometrica')">
+        <i class="fa-solid fa-fingerprint" style="color:#0891b2;"></i>
+        Recolha de Dados Biométricos
+      </button>
+      <button type="button" class="service-btn" id="btn-emis-pass" onclick="setServico('emissao-passaporte')">
+        <i class="fa-solid fa-passport" style="color:#0891b2;"></i>
+        Emissão de Passaporte
+      </button>
       <button type="button" class="service-btn" id="btn-coima" onclick="setServico('pagamento-coima')">
         <i class="fa-solid fa-car-burst" style="color:#dc2626;"></i>
         Pagamento de Coima
@@ -614,6 +682,21 @@ input[type=text]::placeholder{text-transform:none;}
         <i class="fa-solid fa-triangle-exclamation"></i>
         <span id="nif-error-msg">O NIF deve ter exactamente 9 dígitos numéricos.</span>
       </div>
+    </div>
+
+    <div id="bio-wrap" style="display:none;flex-direction:column;gap:6px;border:1.5px solid rgba(8,145,178,.4);border-radius:10px;padding:12px;margin-top:8px;">
+      <label for="bionasc" style="font-size:12px;font-weight:700;color:#155e75;">Data de nascimento (obrigatório)</label>
+      <input type="text" id="bionasc" placeholder="AAAA-MM-DD" maxlength="10" inputmode="numeric" autocomplete="off" oninput="fmtIso(this,event)">
+    </div>
+    <div id="pass-wrap" style="display:none;flex-direction:column;gap:8px;border:1.5px solid rgba(8,145,178,.4);border-radius:10px;padding:12px;margin-top:8px;">
+      <label for="nic" style="font-size:12px;font-weight:700;color:#155e75;">Número de Identificação Civil (NIC) ou data de nascimento</label>
+      <input type="text" id="nic" placeholder="NIC" maxlength="20" autocomplete="off" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+      <label for="datanasc" style="font-size:12px;font-weight:700;color:#155e75;">Data de nascimento (basta preencher um dos dois)</label>
+      <input type="text" id="datanasc" placeholder="DD-MM-AAAA" maxlength="10" inputmode="numeric" autocomplete="off" oninput="fmtData(this,event)">
+      <div style="font-size:12px;font-weight:700;color:#155e75;">Tipo de emissão (obrigatório)</div>
+      <div style="display:flex;gap:8px;color:#155e75;"><label style="flex:1;display:flex;align-items:center;gap:7px;padding:10px;border:1.5px solid #0891b2;border-radius:8px;cursor:pointer;font-weight:700;"><input type="radio" name="urg" value="normal" style="width:auto;margin:0;"> Normal</label><label style="flex:1;display:flex;align-items:center;gap:7px;padding:10px;border:1.5px solid #0891b2;border-radius:8px;cursor:pointer;font-weight:700;"><input type="radio" name="urg" value="urgente" style="width:auto;margin:0;"> Urgente</label></div>
+      <div id="pass-aviso" role="alert" style="color:#dc2626;font-weight:700;font-size:13px;"></div>
+      <div id="preco" aria-live="polite" style="font-size:18px;font-weight:800;color:#155e75;">Preço: —</div>
     </div>
 
     <!-- ── CAMPO FINALIDADE (cadastro / declaração) ── -->
@@ -725,7 +808,7 @@ let servico = "";
 let filaAberta = true;
 
 /* Serviços que requerem NIF */
-const EMISSAO_SERVICOS = ['emissao-cadastro', 'emissao-declaracao', 'emissao-visto'];
+const EMISSAO_SERVICOS = ['emissao-cadastro', 'emissao-declaracao', 'emissao-visto', 'emissao-passaporte'];
 
 /* Exemplos para ticker */
 const EXEMPLOS_CAD = [
@@ -773,7 +856,25 @@ function buildTicker(exemplos, mode, trackId, wrapId) {
 }
 
 /* Esconde todos os campos extras e reseta */
+
+const PRECOS_PASS = { normal: 5600, urgente: 6000 };
+const passTipoSel = () => document.querySelector('input[name="urg"]:checked')?.value || '';
+document.querySelectorAll('input[name="urg"]').forEach(r => r.addEventListener('change', () => {
+  document.getElementById('preco').textContent = 'Preço: ' + PRECOS_PASS[r.value] + '$00';
+}));
+function limparPass(){
+  document.getElementById('pass-wrap').style.display = 'none';
+  document.getElementById('nic').value = '';
+  document.getElementById('datanasc').value = '';
+  document.querySelectorAll('input[name="urg"]').forEach(r => r.checked = false);
+  document.getElementById('preco').textContent = 'Preço: —';
+  document.getElementById('pass-aviso').textContent = '';
+}
+
 function hideAllExtras() {
+  limparPass();
+  document.getElementById('bio-wrap').style.display = 'none';
+  document.getElementById('bionasc').value = '';
   const nifWrap   = document.getElementById('nif-wrap');
   const finWrap   = document.getElementById('finalidade-wrap');
   const visWrap   = document.getElementById('visto-wrap');
@@ -822,9 +923,9 @@ window.setServico = (s) => {
   servico = s;
 
   /* Remove activos dos botões principais */
-  ['btn-atend','btn-lev','btn-emis-cad','btn-emis-dec','btn-emis-vis','btn-coima'].forEach(id => {
+  ['btn-atend','btn-lev','btn-emis-cad','btn-emis-dec','btn-emis-vis','btn-emis-pass','btn-bio','btn-coima'].forEach(id => {
     const el = document.getElementById(id);
-    if(el) el.classList.remove('active-atend','active-lev','active-emis-cad','active-emis-dec','active-emis-vis','active-coima');
+    if(el) el.classList.remove('active-atend','active-lev','active-emis-cad','active-emis-dec','active-emis-vis','active-emis-pass','active-coima');
   });
   /* Remove activos dos sub-botões */
   document.querySelectorAll('.lev-btn').forEach(b => b.classList.remove('active'));
@@ -851,6 +952,8 @@ window.setServico = (s) => {
       'emissao-cadastro'  : ['btn-emis-cad', 'active-emis-cad'],
       'emissao-declaracao': ['btn-emis-dec', 'active-emis-dec'],
       'emissao-visto'     : ['btn-emis-vis', 'active-emis-vis'],
+      'recolha-biometrica': ['btn-bio', 'active-emis-pass'],
+      'emissao-passaporte': ['btn-emis-pass', 'active-emis-pass'],
       'pagamento-coima'   : ['btn-coima',    'active-coima'],
     };
     const [btnId, cls] = map[s] || [];
@@ -919,6 +1022,19 @@ window.setServico = (s) => {
     visWrap.classList.add('show');
     buildTicker(EXEMPLOS_VIS, 'vis', 'ticker-visto-track', 'ticker-visto-wrap');
 
+    document.getElementById('nif').focus();
+
+  } else if(s === 'recolha-biometrica'){
+    document.getElementById('bio-wrap').style.display = 'flex';
+    document.getElementById('bionasc').focus();
+
+  } else if(s === 'emissao-passaporte'){
+    nifWrap.classList.add('show','nif-vis');
+    nifLbl.className = 'nif-label lbl-vis';
+    nifInp.className = 'nif-vis';
+    nifCnt.className = 'nif-counter lbl-vis';
+    nifHint.className = 'nif-hint lbl-vis';
+    document.getElementById('pass-wrap').style.display = 'flex';
     document.getElementById('nif').focus();
 
   } else if(s === 'pagamento-coima'){
@@ -1054,6 +1170,15 @@ document.getElementById("form").addEventListener("submit", e => {
         return;
       }
     }
+    if(servico === 'emissao-passaporte'){
+      const falta = !document.getElementById('nic').value.trim() && !document.getElementById('datanasc').value ? 'Preencha o NIC ou a data de nascimento: um deles é obrigatório para entrar na fila' : document.getElementById('datanasc').value && !dataValida(document.getElementById('datanasc').value) ? 'Data de nascimento inválida (DD-MM-AAAA)' : !passTipoSel() ? 'Escolha Normal ou Urgente' : '';
+      document.getElementById('pass-aviso').textContent = falta && '⚠️ ' + falta;
+      if(falta){
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = '⚠️ ' + falta;
+        return;
+      }
+    }
     if(servico === 'emissao-visto'){
       const vistoVal = document.getElementById('tipo-visto').value.trim();
       if(!vistoVal){
@@ -1097,6 +1222,13 @@ document.getElementById("form").addEventListener("submit", e => {
     }
   }
 
+  if(servico === 'recolha-biometrica' && !isoValida(document.getElementById('bionasc').value)){
+    msgEl.style.color = "#dc2626";
+    msgEl.textContent = "⚠️ A data de nascimento é obrigatória (AAAA-MM-DD)";
+    document.getElementById('bionasc').focus();
+    return;
+  }
+
   const nome    = document.getElementById("nome").value.trim();
   const apelido = document.getElementById("apelido").value.trim();
 
@@ -1115,6 +1247,13 @@ document.getElementById("form").addEventListener("submit", e => {
     if(servico === 'emissao-visto')
       dadosFila.tipoVisto = document.getElementById('tipo-visto').value.trim();
   }
+  if(servico === 'emissao-passaporte'){
+    dadosFila.nic = document.getElementById('nic').value.trim();
+    dadosFila.dataNasc = document.getElementById('datanasc').value;
+    dadosFila.passTipo = passTipoSel();
+    dadosFila.passPreco = PRECOS_PASS[dadosFila.passTipo];
+  }
+  if(servico === 'recolha-biometrica') dadosFila.dataNasc = document.getElementById('bionasc').value;
   if(servico === 'pagamento-coima'){
     dadosFila.coimaNif        = document.getElementById('coima-nif').value.trim();
     dadosFila.coimaNotificacao= document.getElementById('coima-notificacao').value.trim();
@@ -1134,9 +1273,9 @@ document.getElementById("form").addEventListener("submit", e => {
   servico = "";
   hideAllExtras();
   document.querySelectorAll(".priority-btn").forEach(b => b.classList.remove("active"));
-  ['btn-atend','btn-lev','btn-emis-cad','btn-emis-dec','btn-emis-vis','btn-coima'].forEach(id => {
+  ['btn-atend','btn-lev','btn-emis-cad','btn-emis-dec','btn-emis-vis','btn-emis-pass','btn-bio','btn-coima'].forEach(id => {
     const el = document.getElementById(id);
-    if(el) el.classList.remove('active-atend','active-lev','active-emis-cad','active-emis-dec','active-emis-vis','active-coima');
+    if(el) el.classList.remove('active-atend','active-lev','active-emis-cad','active-emis-dec','active-emis-vis','active-emis-pass','active-coima');
   });
   document.querySelectorAll('.lev-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('lev-sub')?.classList.remove('show');
